@@ -75,6 +75,9 @@ scripts/tools/                      transcribe.py diarize.py upscale.py restore.
 scripts/wav2lip_vendor/             vendored Wav2Lip inference code (models, audio, S3FD detector)
 scripts/fetch_weights.sh            downloads model weights into weights/ (cached between runs)
 scripts/submit.sh                   trigger + wait + download in one command
+scripts/split_media.sh              cut long media into per-run pieces
+scripts/merge_transcripts.py        stitch piece transcripts with absolute timestamps
+scripts/replay_workflow.py          run the workflow file locally, step by step
 scripts/create_and_push.sh          creates the GitHub repo and pushes this tree
 requirements.txt                    pinned deps (CPU torch)
 ```
@@ -93,6 +96,21 @@ WEIGHTS_DIR=weights bash scripts/fetch_weights.sh
 
 TOOL=transcribe INPUT_URL=in/jfk.wav PARAMS='{"model":"small"}' bash scripts/ci_run.sh
 ```
+
+## Long media
+
+The per-run duration cap is real (default 15 min). For anything longer, split first, run
+the pieces, then stitch the transcripts back with absolute times:
+
+```bash
+./scripts/split_media.sh talk.mp4 600 split/          # lossless stream copy, 10-min pieces
+# run each split/talk_00N.mp4 through the workflow with tool=transcribe
+python scripts/merge_transcripts.py split/talk_000.mp4 split/talk_001.mp4 \
+  --transcripts out-1/transcript.json out-2/transcript.json --out merged
+```
+
+Tested on a 29.5 s file cut into 12/12/5.5 s pieces: the merged SRT continues at 12.1 s
+for the second piece instead of restarting at zero.
 
 ## Verify the workflow without a GitHub account
 
