@@ -58,6 +58,7 @@ The same `scripts/ci_run.sh` that the workflow runs, on the same test inputs:
 | `transcribe` (tiny, align) | 11.0 s speech | 0.72 s ASR + 2.31 s align | 1.35x realtime end to end |
 | `transcribe` (small, align) | 11.0 s speech | 3.2 s ASR + 6.1 s align | the `small` model + alignment OOMs when piped through the full script on 1.9 GB |
 | `diarize` | 14.8 s, 2 speakers | 9.9 s | found 2 speakers, 3 turns |
+| `transcribe` (tiny, align + diarize) | 3.0 s clip | 0.56 s ASR + 1.5 s align + 1.8 s diarize | speaker labels attached to words; the same combination on 15 s audio needs more than 1.9 GB |
 | `upscale` (x2, tile 200) | 320x400 image | 38.7 s | 0.5 MP out |
 | `restore` (GFPGAN x2) | 320x400 image, 1 face | 8.1 s | 1 face found |
 | `wav2lip` (static, 25 fps) | still + 4.9 s audio | 8.7 s for 122 frames | 14 frames/s at 96x96 |
