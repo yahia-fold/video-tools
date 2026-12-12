@@ -1,0 +1,20 @@
+# model weights (downloaded by scripts/fetch_weights.sh, cached by Actions)
+weights/
+hf-cache/
+gfpgan/weights/
+
+# scratch
+work/
+work-*/
+out-*/
+out/
+tmp/
+__pycache__/
+*.pyc
+
+# test media that should not be published (local fixtures only)
+in/face.jpg
+in/face_small.jpg
+
+# weights copied in at runtime by scripts/tools/wav2lip.py
+scripts/wav2lip_vendor/face_detection/detection/sfd/s3fd.pth

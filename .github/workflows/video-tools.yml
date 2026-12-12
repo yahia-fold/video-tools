@@ -1,0 +1,112 @@
+name: video-tools
+
+# One run = one job on one input. Triggered by hand or from a script:
+#   gh workflow run video-tools.yml -f tool=transcribe -f input_url=https://.../clip.mp4
+on:
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: 'Tool to run'
+        required: true
+        type: choice
+        options:
+          - transcribe
+          - diarize
+          - upscale
+          - restore
+          - wav2lip
+      input_url:
+        description: 'Main input: public http(s) URL (or a path inside the repo)'
+        required: true
+        type: string
+      input_url_2:
+        description: 'Second input, wav2lip only: the audio file'
+        required: false
+        type: string
+      params:
+        description: 'Tool parameters as a JSON object'
+        required: false
+        default: '{}'
+        type: string
+      max_input_mb:
+        description: 'Fail fast if an input is bigger than this (MB)'
+        required: false
+        default: '300'
+        type: string
+      max_media_seconds:
+        description: 'Fail fast if media is longer than this (seconds)'
+        required: false
+        default: '900'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: video-tools-${{ inputs.tool }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      WEIGHTS_DIR: weights
+      HF_HOME: hf-cache
+      TOOL: ${{ inputs.tool }}
+      INPUT_URL: ${{ inputs.input_url }}
+      INPUT_URL_2: ${{ inputs.input_url_2 }}
+      PARAMS: ${{ inputs.params }}
+      MAX_INPUT_MB: ${{ inputs.max_input_mb }}
+      MAX_MEDIA_SECONDS: ${{ inputs.max_media_seconds }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: |
+            weights
+            hf-cache
+            gfpgan/weights
+          key: models-v1
+
+      - name: Install python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          # basicsr 1.4.2 imports a module torchvision renamed in 0.17
+          BASICSR=$(python -c 'import basicsr, os; print(os.path.dirname(basicsr.__file__))')
+          sed -i 's/from torchvision.transforms.functional_tensor import rgb_to_grayscale/from torchvision.transforms.functional import rgb_to_grayscale/' \
+            "$BASICSR/data/degradations.py"
+
+      - name: Fetch weights
+        run: bash scripts/fetch_weights.sh
+
+      - name: Run tool
+        run: bash scripts/ci_run.sh
+
+      - name: Upload outputs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-tools-${{ inputs.tool }}-${{ github.run_id }}
+          path: work/out
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload run report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-tools-${{ inputs.tool }}-${{ github.run_id }}-report
+          path: work/result.json
+          if-no-files-found: ignore
+          retention-days: 3
