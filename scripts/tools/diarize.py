@@ -19,7 +19,7 @@ def run(inputs, params, out_dir: Path, weights_dir: Path):
     from pyannote.audio import Pipeline
 
     out_dir = Path(out_dir)
-    audio = ensure_wav16k(Path(inputs[0]), out_dir)
+    audio = ensure_wav16k(Path(inputs[0]), out_dir, force=True)
     duration = media_duration(audio)
 
     token = os.environ.get("HF_TOKEN") or params.get("hf_token")
@@ -35,8 +35,14 @@ def run(inputs, params, out_dir: Path, weights_dir: Path):
     load_seconds = round(time.time() - t0, 2)
 
     t0 = time.time()
+    # Hand pyannote a waveform instead of a path: with a path, pyannote.audio 4
+    # decodes through torchcodec, which needs FFmpeg shared libs it often cannot
+    # find on a CI runner.
+    import soundfile as sf
+    data, sample_rate = sf.read(str(audio), dtype="float32", always_2d=True)
+    waveform = torch.from_numpy(data.T.copy())
     output = pipeline(
-        str(audio),
+        {"waveform": waveform, "sample_rate": sample_rate},
         min_speakers=params.get("min_speakers"),
         max_speakers=params.get("max_speakers"),
     )

@@ -6,10 +6,13 @@ import subprocess
 from pathlib import Path
 
 
-def ensure_wav16k(src: Path, out_dir: Path) -> Path:
-    """Return a 16 kHz mono wav for src, converting with ffmpeg when needed."""
+def ensure_wav16k(src: Path, out_dir: Path, force: bool = False) -> Path:
+    """Return a 16 kHz mono wav for src, converting with ffmpeg when needed.
+
+    force=True converts even a .wav source, for tools that need a known sample rate.
+    """
     src = Path(src)
-    if src.suffix.lower() == ".wav":
+    if src.suffix.lower() == ".wav" and not force:
         return src
     dst = out_dir / (src.stem + ".16k.wav")
     subprocess.run(
