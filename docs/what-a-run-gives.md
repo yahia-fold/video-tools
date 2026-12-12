@@ -17,21 +17,49 @@ Three lines:
    has only 500 MB of artifact storage in total, while the repo cache gets 10 GB
    (enough for the 1.3 GB of weights plus WhisperX models).
 
-## Proof level: what is proven and what is not
+## Proof level
 
-Proven here, on this machine, by replaying the workflow file itself
-(`scripts/replay_workflow.py`): every `run:` step the job executes - dependency install,
-`scripts/fetch_weights.sh`, and `scripts/ci_run.sh` for all five tools - on real inputs,
-with real outputs inspected. The YAML also passes actionlint.
+**Proven on GitHub.** The repo is live at https://github.com/yahia-fold/video-tools
+(public, account `yahia-fold`). Runs are hosted, green, and their artifacts downloaded
+back and opened here: transcribe (WhisperX small, 59 s clip, 12 segments / 156 words),
+diarize (2 speakers), upscale, restore and wav2lip all produced real media on the
+runner's 4 vCPU / 16 GB. The four GitHub-provided steps (`checkout`, `setup-python`,
+`cache`, `upload-artifact`) ran, and `gh run download` returned the files.
 
-Not proven, and not provable without an account: the four GitHub-provided steps
-(`actions/checkout`, `actions/setup-python`, `actions/cache`, `actions/upload-artifact`),
-the hosted VM itself (4 vCPU / 16 GB, disk, network egress), the runner's Python 3.11
-environment, and the artifact round-trip (`gh run download`). A hosted run and an
-artifact upload have never happened here. The first real run on GitHub is the first real
-run: treat its first output as a test, and fix whatever the runner disagrees with
-(most likely candidates: pip resolution under 3.11, the basicsr torchvision patch, and
-the cache key layout).
+**What the first real runs cost to get right** - three things that only fail on a runner:
+
+1. `basicsr` patch step crashed: it resolved the package path with `import basicsr`, and
+   importing basicsr is exactly what the patch is meant to fix. Now resolved with
+   `importlib.util.find_spec`, which does not execute the module.
+2. No `ffprobe` on the runner image: added an explicit `apt-get install ffmpeg` step, and
+   duration probing no longer fails a job when the binary is absent.
+3. `diarize` died inside pyannote.audio 4, which decodes audio through `torchcodec`; that
+   library could not find FFmpeg shared objects on the runner. The tool now loads the wav
+   itself and hands pyannote a `{waveform, sample_rate}` dict, so torchcodec is out of
+   the path.
+
+**Proven locally, for the parts a runner cannot replay:** the same steps via
+`scripts/replay_workflow.py` on the 1-core box, plus actionlint on the YAML.
+
+## Measured: runner vs the 1-core box
+
+Same inputs, same `scripts/ci_run.sh`. The runner is 4 vCPU / 16 GB; the box is 1 vCPU /
+1.9 GB.
+
+| job | runner (4 vCPU) | 1-core box | note |
+| --- | --- | --- | --- |
+| transcribe, `small` + align, 59 s audio | load 7.8 s + ASR 10.4 s + align 9.8 s = **2.9x realtime** | OOM, cannot run | the memory ceiling is the real win |
+| diarize, 14.8 s, 2 speakers | 5.3 s | 9.9 s | ~1.9x faster |
+| restore (GFPGAN x2, 320x400) | 4.3 s | 8.1 s | ~1.9x faster |
+| upscale (Real-ESRGAN x2, 320x400) | 30.9 s | 38.7 s | only ~1.25x: it barely parallelises |
+| wav2lip (static, 122 frames) | 7.9 s (15.5 fps) | 8.7 s (14 fps) | ~1.1x: single-threaded model |
+| whole run, wall clock | 112-161 s | n/a | ~90-120 s is setup: checkout, Python, apt ffmpeg, pip, weights cache |
+
+Honest reading: for small jobs the runner is only modestly faster, because Real-ESRGAN and
+Wav2Lip do not parallelise well and WhisperX spends its time in one model. What the
+runner actually buys is the 16 GB ceiling (WhisperX `medium`/`large-v3`, long media,
+full-size ESRGAN, no OOM kills) and a machine that does not tie up the box. It also costs
+2-3 minutes of cold start per run.
 
 ## The numbers, with sources
 

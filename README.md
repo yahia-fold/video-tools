@@ -1,5 +1,8 @@
 # video-tools (GitHub Actions)
 
+Live repo: **https://github.com/yahia-fold/video-tools** (public, account `yahia-fold`).
+All five tools have run there and their artifacts came back verified.
+
 Heavy video/audio tools that run on a free GitHub Actions runner instead of a small box:
 WhisperX transcription + word alignment, pyannote diarization, Real-ESRGAN upscaling,
 GFPGAN face restore, Wav2Lip lip sync.
