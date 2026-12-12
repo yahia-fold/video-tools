@@ -84,10 +84,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          # basicsr 1.4.2 imports a module torchvision renamed in 0.17
-          BASICSR=$(python -c 'import basicsr, os; print(os.path.dirname(basicsr.__file__))')
+          # basicsr 1.4.2 imports a module torchvision renamed in 0.17. Resolve the
+          # package path without importing it: importing basicsr is exactly what fails.
+          BASICSR=$(python -c 'import importlib.util, os; print(os.path.dirname(importlib.util.find_spec("basicsr").origin))')
           sed -i 's/from torchvision.transforms.functional_tensor import rgb_to_grayscale/from torchvision.transforms.functional import rgb_to_grayscale/' \
             "$BASICSR/data/degradations.py"
+          grep -q 'from torchvision.transforms.functional import rgb_to_grayscale' "$BASICSR/data/degradations.py"
 
       - name: Fetch weights
         run: bash scripts/fetch_weights.sh

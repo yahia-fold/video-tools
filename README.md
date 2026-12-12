@@ -95,8 +95,10 @@ Same script the workflow runs, on any Linux box with ffmpeg and the deps install
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 # basicsr 1.4.2 needs this one-line fix on torchvision >= 0.17
+# (resolve the path without importing basicsr: importing it is what fails)
+BASICSR=$(python -c 'import importlib.util, os; print(os.path.dirname(importlib.util.find_spec("basicsr").origin))')
 sed -i 's/from torchvision.transforms.functional_tensor import rgb_to_grayscale/from torchvision.transforms.functional import rgb_to_grayscale/' \
-  "$(python -c 'import basicsr,os;print(os.path.dirname(basicsr.__file__))')/data/degradations.py"
+  "$BASICSR/data/degradations.py"
 WEIGHTS_DIR=weights bash scripts/fetch_weights.sh
 
 TOOL=transcribe INPUT_URL=in/jfk.wav PARAMS='{"model":"small"}' bash scripts/ci_run.sh
