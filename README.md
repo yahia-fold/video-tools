@@ -38,7 +38,7 @@ which triggers the run, waits for it, and downloads the artifact into `./out-<ru
 | `diarize` | 1 audio or video file | `model` (default `pyannote/speaker-diarization-3.1`), `min_speakers`, `max_speakers`; needs `HF_TOKEN` | `diarization.json`, `diarization.rttm` |
 | `upscale` | 1 image | `scale` (2 or 4, default 4), `model` (`x4plus` default, `anime`), `tile` (0 = one pass, lower it on small RAM), `outscale` | `*_x4x4plus.png` |
 | `restore` | 1 image | `upscale` (2 default), `weight` (0..1, default 0.5), `only_center_face` | `*_gfpgan.png` |
-| `wav2lip` | 2 inputs: face video **or** still image, then the audio file | `checkpoint` (`wav2lip.pth` default, `wav2lip_gan.pth`), `static` (auto for images), `fps` (25 for stills), `pads` `[top,bottom,left,right]`, `box`, `resize_factor`, `nosmooth`, `wav2lip_batch_size` | `*_wav2lip.mp4` |
+| `wav2lip` | 2 inputs: face video **or** still image, then the audio file | `checkpoint` (`wav2lip.pth` default, `wav2lip_gan.pth`), `static` (auto for images), `fps` (25 for stills), `pads` `[top,bottom,left,right]`, `box`, `resize_factor`, `nosmooth`, `wav2lip_batch_size`, `face_det_batch_size` (drop to 1 on a small-RAM machine), `max_frame_ram_gb` (default 8) | `*_wav2lip.mp4` |
 
 Input URLs must be publicly reachable over http(s) (a file the runner can curl), or a
 path inside the repo. Nothing is uploaded from your machine to the runner: the input

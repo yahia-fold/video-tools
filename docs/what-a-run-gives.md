@@ -31,6 +31,10 @@ Three lines:
 - **Cold every time.** No warm models: each run pays the pip install (2-4 min, softened
   by `setup-python` pip cache), the weights restore (~1 min from the Actions cache), and
   the model load (WhisperX small ~10-20 s, GFPGAN ~2 s).
+- **Wav2Lip memory.** The tool holds every frame in RAM and runs face detection over
+  batches of frames. A guard refuses videos whose frames would need more than 8 GB and
+  says what to change (`resize_factor`, shorter clip, split). On a small machine the
+  detection batch has to drop to 1; the runner's 16 GB does not need that.
 - **14 GB of disk.** Fine for short clips and images. A 10-minute 1080p video fed to
   Wav2Lip can fill it: the tool writes every frame to disk. The `max_media_seconds` cap
   exists to stop that before it happens.
@@ -57,6 +61,7 @@ The same `scripts/ci_run.sh` that the workflow runs, on the same test inputs:
 | `upscale` (x2, tile 200) | 320x400 image | 38.7 s | 0.5 MP out |
 | `restore` (GFPGAN x2) | 320x400 image, 1 face | 8.1 s | 1 face found |
 | `wav2lip` (static, 25 fps) | still + 4.9 s audio | 8.7 s for 122 frames | 14 frames/s at 96x96 |
+| `wav2lip` (video mode) | 1.9 s clip, 320x400, 47 frames | 2.8 s generation + 25 s face detection | face detection dominates; needs `face_det_batch_size: 1` on 1.9 GB |
 
 The 4 vCPU runner has not been measured yet (no GitHub account to run it): expect the
 CPU-bound steps to be roughly 3-4x faster and the memory ceiling to stop being the

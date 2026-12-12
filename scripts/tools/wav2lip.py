@@ -94,6 +94,20 @@ def run(inputs, params, out_dir: Path, weights_dir: Path):
     else:
         cap = cv2.VideoCapture(str(face_path))
         fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+        # Wav2Lip holds every frame in RAM; refuse inputs that cannot fit rather
+        # than dying halfway through on the runner.
+        frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        w0 = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
+        h0 = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+        if resize_factor > 1:
+            w0, h0 = w0 // resize_factor, h0 // resize_factor
+        budget = float(params.get("max_frame_ram_gb", 8)) * 1024 ** 3
+        if frame_count and w0 and h0 and frame_count * w0 * h0 * 3 > budget:
+            est = frame_count * w0 * h0 * 3 / 1024 ** 3
+            raise MemoryError(
+                f"this video needs about {est:.1f} GB of RAM for its {frame_count} frames "
+                f"at {w0}x{h0}; the limit here is {budget / 1024 ** 3:.0f} GB. "
+                f"Use resize_factor=2 (or 4), a shorter clip, or split it first.")
         full_frames = []
         while True:
             ok, frame = cap.read()
