@@ -1,5 +1,10 @@
 # What one GitHub Actions run gives us (and what it does not)
 
+**Wav2Lip is test-only.** Its upstream licence restricts the code and weights to
+research, academic and personal use. Treat every `wav2lip` output here as a test: it
+must not go into a monetised channel, a client video or any published deliverable
+without separate rights. The other four tools are permissively licensed.
+
 Three lines:
 
 1. A free public-repo run gives 4 vCPU, 16 GB RAM, 14 GB of SSD for up to 6 hours per
@@ -11,6 +16,22 @@ Three lines:
 3. Artifacts come back as a zip: we set 3-day retention because a GitHub Free account
    has only 500 MB of artifact storage in total, while the repo cache gets 10 GB
    (enough for the 1.3 GB of weights plus WhisperX models).
+
+## Proof level: what is proven and what is not
+
+Proven here, on this machine, by replaying the workflow file itself
+(`scripts/replay_workflow.py`): every `run:` step the job executes - dependency install,
+`scripts/fetch_weights.sh`, and `scripts/ci_run.sh` for all five tools - on real inputs,
+with real outputs inspected. The YAML also passes actionlint.
+
+Not proven, and not provable without an account: the four GitHub-provided steps
+(`actions/checkout`, `actions/setup-python`, `actions/cache`, `actions/upload-artifact`),
+the hosted VM itself (4 vCPU / 16 GB, disk, network egress), the runner's Python 3.11
+environment, and the artifact round-trip (`gh run download`). A hosted run and an
+artifact upload have never happened here. The first real run on GitHub is the first real
+run: treat its first output as a test, and fix whatever the runner disagrees with
+(most likely candidates: pip resolution under 3.11, the basicsr torchvision patch, and
+the cache key layout).
 
 ## The numbers, with sources
 
@@ -90,9 +111,10 @@ same `scripts/ci_run.sh` runs there unchanged and the 6-hour cap and cold starts
 
 ## Licences worth knowing
 
-- Wav2Lip: the repository and weights are released for research/personal use; the
-  README restricts commercial use. If the channel monetises lip-sync output, that is a
-  licensing question, not a technical one.
+- **Wav2Lip: test-only.** The upstream README restricts the code and its weights to
+  research, academic and personal use. Nothing produced by the `wav2lip` tool may be
+  published, monetised or handed to a client without separate rights; it exists here to
+  test whether lip sync is viable at all. The channel's real videos cannot use it as-is.
 - WhisperX (BSD-2), pyannote.audio (MIT), Real-ESRGAN (BSD-3), GFPGAN (Apache-2.0),
   basicsr (Apache-2.0): fine for commercial use.
 - The pyannote models are gated: a token from an account that accepted the terms is

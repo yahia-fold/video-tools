@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       tool:
+        # wav2lip is TEST-ONLY: upstream licence is research/personal use, not for
+        # monetised or client output. See docs/what-a-run-gives.md.
         description: 'Tool to run'
         required: true
         type: choice

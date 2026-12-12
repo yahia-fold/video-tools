@@ -1,5 +1,9 @@
 """Wav2Lip lip sync: a face video (or a still image) + a voice track -> talking video.
 
+TEST-ONLY: the upstream Wav2Lip code and weights are restricted to research, academic
+and personal use. Output from this tool must not be published, monetised or given to a
+client without separate rights. It is here to test whether lip sync is viable at all.
+
 Based on the Wav2Lip inference script (Rudrabha/Wav2Lip), vendored under
 scripts/wav2lip_vendor/ so the job does not depend on a git clone at run time.
 
