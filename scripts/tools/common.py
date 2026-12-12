@@ -21,14 +21,19 @@ def ensure_wav16k(src: Path, out_dir: Path) -> Path:
 
 
 def media_duration(path: Path) -> float:
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "csv=p=0", str(path)],
-        capture_output=True, text=True, check=True,
-    ).stdout.strip()
+    """Duration in seconds, or 0.0 when ffprobe is unavailable or cannot read it.
+
+    Duration only feeds metrics and the realtime factor, so a missing ffprobe should
+    not fail a job; the tools that actually need ffmpeg (wav2lip) install it in CI.
+    """
     try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
         return float(out)
-    except ValueError:
+    except (FileNotFoundError, subprocess.CalledProcessError, ValueError):
         return 0.0
 
 
